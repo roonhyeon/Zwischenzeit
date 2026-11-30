@@ -408,6 +408,191 @@
         color: var(--ink);
         width: 100%;
       }
+      .wx {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        margin-top: 8px;
+        min-height: 20px;
+      }
+      .wx svg {
+        width: 20px;
+        height: 20px;
+        flex: none;
+      }
+      .wide {
+        grid-template-columns: auto minmax(0, 1fr);
+      }
+      .btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      button {
+        font:
+          600 15px Inter,
+          sans-serif;
+        min-height: 44px;
+        padding: 0 14px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+        cursor: pointer;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--me);
+        outline-offset: 2px;
+      }
+      #syncStatus {
+        margin: 0;
+      }
+      .mine {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 14px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+      }
+      .mine p {
+        margin: 0;
+        font-weight: 600;
+        flex: 1 1 200px;
+      }
+      .mine small {
+        display: block;
+        font-weight: 400;
+        color: var(--mut);
+        font-size: 14px;
+      }
+      .seg {
+        display: flex;
+        gap: 8px;
+      }
+      .seg button {
+        min-width: 112px;
+      }
+      .seg button.on {
+        background: var(--ink);
+        color: var(--bg);
+        border-color: var(--ink);
+      }
+      .fx {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        --h: 380px;
+      }
+      .fx i {
+        position: absolute;
+        display: block;
+      }
+      .fx .rd {
+        top: 0;
+        width: 1.5px;
+        height: 18px;
+        background: linear-gradient(rgba(255, 255, 255, 0), rgba(235, 243, 255, 0.8));
+        animation: fall linear infinite;
+      }
+      @keyframes fall {
+        from {
+          transform: translate3d(0, -24px, 0) rotate(12deg);
+        }
+        to {
+          transform: translate3d(-18px, var(--h), 0) rotate(12deg);
+        }
+      }
+      .fx .sf {
+        top: 0;
+        border-radius: 50%;
+        background: #fff;
+        opacity: 0.85;
+        animation: snow linear infinite;
+      }
+      @keyframes snow {
+        from {
+          transform: translate3d(0, -10px, 0);
+        }
+        50% {
+          transform: translate3d(14px, calc(var(--h) / 2), 0);
+        }
+        to {
+          transform: translate3d(-6px, var(--h), 0);
+        }
+      }
+      .fx .fg {
+        left: -30%;
+        width: 160%;
+        height: 42px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.3);
+        filter: blur(12px);
+        animation: drift ease-in-out infinite;
+      }
+      @keyframes drift {
+        0%,
+        100% {
+          transform: translateX(-8%);
+        }
+        50% {
+          transform: translateX(8%);
+        }
+      }
+      .fx .cl {
+        left: -40px;
+        height: 24px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.4);
+        filter: blur(5px);
+        animation: cross linear infinite;
+      }
+      @keyframes cross {
+        from {
+          transform: translateX(0);
+        }
+        to {
+          transform: translateX(800%);
+        }
+      }
+      .dk .fx .fg {
+        background: rgba(255, 255, 255, 0.12);
+      }
+      .dk .fx .cl {
+        background: rgba(255, 255, 255, 0.15);
+      }
+      .fx .bolt {
+        inset: 0;
+        background: #fff;
+        opacity: 0;
+        animation: flash 7s linear infinite;
+      }
+      @keyframes flash {
+        0%,
+        90%,
+        100% {
+          opacity: 0;
+        }
+        91% {
+          opacity: 0.6;
+        }
+        92.5% {
+          opacity: 0.1;
+        }
+        94% {
+          opacity: 0.5;
+        }
+        96% {
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .fx {
+          display: none;
+        }
+      }
       @media (max-width: 440px) {
         .windows {
           grid-template-columns: minmax(0, 1fr);
@@ -432,6 +617,14 @@
       </header>
 
       <section class="band windows" id="windows" aria-live="off"></section>
+
+      <section class="band mine">
+        <p><span id="mineQ">Are you up?</span><small id="mineNote"></small></p>
+        <div class="seg">
+          <button type="button" id="btnAwake">Awake</button>
+          <button type="button" id="btnAsleep">Asleep</button>
+        </div>
+      </section>
 
       <section class="band">
         <h2>When are we both awake?</h2>
@@ -496,6 +689,24 @@
               <label>First video call<input type="date" data-k="vidDate" /></label>
               <label>Video call time<input type="time" data-k="vidTime" /></label>
             </fieldset>
+            <fieldset>
+              <legend>Sync between our phones</legend>
+              <label class="wide"
+                >Pair code<input
+                  id="pair"
+                  type="text"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  placeholder="same code on both phones"
+              /></label>
+              <div class="btns">
+                <button type="button" id="newCode">New code</button>
+                <button type="button" id="copyCode">Copy</button>
+                <button type="button" id="syncNow">Sync now</button>
+              </div>
+              <p class="tiny" id="syncStatus">Sync is off.</p>
+            </fieldset>
           </form>
         </details>
         <p class="tiny">
@@ -507,9 +718,12 @@
 
     <script>
       {
+        const SUPABASE_URL = "https://fqbtfiihbgukiedupeik.supabase.co/rest/v1/";
+        const SUPABASE_KEY = "sb_publishable_hCwnEPVLPC3U0b__D2lgWg_uIxcJU4P";
+
         const P = [
-          { k: "suyeon", n: "Suyeon", c: "Sydney", tz: "Australia/Sydney" },
-          { k: "mika", n: "Mika", c: "Karlsruhe", tz: "Europe/Berlin" },
+          { k: "suyeon", n: "Suyeon", pr: "she", c: "Sydney", tz: "Australia/Sydney", lat: -33.87, lon: 151.21 },
+          { k: "mika", n: "Mika", pr: "he", c: "Karlsruhe", tz: "Europe/Berlin", lat: 49.01, lon: 8.4 },
         ];
         const SYD = "Australia/Sydney";
         const D = {
@@ -593,7 +807,44 @@
           return "s";
         }
         const MAYBE = { suyeon: "Maybe up, depends on the day", mika: "Probably up… or snoozing" };
-        const label = (k, st) => (st === "a" ? "Awake" : st === "m" ? MAYBE[k] : "Asleep");
+        const label = (k, st) => (st === "a" ? "Probably awake" : st === "m" ? MAYBE[k] : "Probably asleep");
+        // Manual status from the Awake / Asleep buttons wins over the usual schedule.
+        // Awake counts until the next usual bedtime (or until the morning if pressed late at night).
+        // Asleep counts until the next early wake-up time (or 3 hours if it looks like a nap).
+        function manual(p) {
+          const L = S["live_" + p.k];
+          if (!L || !L.at || (L.st !== "a" && L.st !== "s")) return null;
+          const r = S[p.k],
+            z = parts(p.tz, new Date(L.at)),
+            at = z.h * 60 + z.mi;
+          const until = (hm) => L.at + ((toM(hm) - at + 1440) % 1440 || 1440) * 6e4;
+          let to;
+          if (L.st === "a") {
+            to = until(r.bed);
+            if (to - L.at > 20 * 36e5) to = until(r.we);
+          } else {
+            to = until(r.we);
+            if (to - L.at > 14 * 36e5) to = L.at + 3 * 36e5;
+          }
+          return { st: L.st, from: L.at, to };
+        }
+        // Status of a person at any moment: the button if it covers that moment, otherwise the schedule.
+        function statusAt(p, ms, M = manual(p)) {
+          if (M && ms >= M.from && ms < M.to) return M.st;
+          const z = parts(p.tz, new Date(ms));
+          return status(p.k, z.h * 60 + z.mi);
+        }
+        function nowStatus(p) {
+          const M = manual(p),
+            t = Date.now();
+          if (M && t >= M.from && t < M.to) return { st: M.st, manual: true, at: M.from };
+          return { st: statusAt(p, t, null), manual: false };
+        }
+        function nowLabel(p, ns) {
+          if (!ns.manual) return label(p.k, ns.st);
+          const z = parts(p.tz, new Date(ns.at));
+          return `${ns.st === "a" ? "Awake" : "Asleep"} since ${fmtM(z.h * 60 + z.mi)}`;
+        }
         const dn = (s) => {
           const [a, b, c] = String(s).split("-").map(Number);
           return Date.UTC(a, b - 1, c) / 864e5;
@@ -642,11 +893,159 @@
           return ["#ff7a59", "#3a3f7a", 1];
         }
 
+        // ---------- weather (Open-Meteo, free, no key) ----------
+        let WX = {};
+        try {
+          const c = JSON.parse(localStorage.getItem("zwischenzeit-wx") || "{}");
+          if (c.at && Date.now() - c.at < 3 * 36e5) WX = c.wx || {};
+        } catch (e) {}
+        function wxCat(code) {
+          if (code === 0) return ["clear", "Clear"];
+          if (code === 1) return ["part", "Mostly clear"];
+          if (code === 2) return ["part", "Partly cloudy"];
+          if (code === 3) return ["cloud", "Cloudy"];
+          if (code === 45 || code === 48) return ["fog", "Fog"];
+          if (code >= 51 && code <= 57) return ["rain", "Drizzle"];
+          if (code >= 61 && code <= 67) return ["rain", "Rain"];
+          if (code >= 71 && code <= 77) return ["snow", "Snow"];
+          if (code >= 80 && code <= 82) return ["rain", "Showers"];
+          if (code === 85 || code === 86) return ["snow", "Snow showers"];
+          if (code >= 95) return ["storm", "Thunderstorm"];
+          return ["cloud", ""];
+        }
+        const CLOUD =
+          '<path d="M6 15h9a3.2 3.2 0 0 0 .3-6.4A4.6 4.6 0 0 0 6.5 9.4 2.8 2.8 0 0 0 6 15Z" fill="currentColor" opacity=".9"/>';
+        function wxIcon(cat, day) {
+          const sun = day
+            ? '<circle cx="10" cy="10" r="4.2" fill="#ffd23f"/>'
+            : '<circle cx="10" cy="10" r="4.2" fill="#f4f1ff"/><circle cx="12" cy="8.6" r="3.6" fill="var(--c1)"/>';
+          const g = {
+            clear: sun,
+            part: '<g transform="translate(-3 -3)">' + sun + "</g>" + CLOUD,
+            cloud: CLOUD,
+            fog: '<path d="M3 8h14M5 11.5h12M3 15h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+            rain:
+              '<g transform="translate(0 -3)">' +
+              CLOUD +
+              '</g><path d="M7 15l-1 3M11 15l-1 3M15 15l-1 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+            snow:
+              '<g transform="translate(0 -3)">' +
+              CLOUD +
+              '</g><circle cx="7" cy="16.5" r="1.1" fill="currentColor"/><circle cx="11" cy="17.5" r="1.1" fill="currentColor"/><circle cx="15" cy="16.5" r="1.1" fill="currentColor"/>',
+            storm:
+              '<g transform="translate(0 -3)">' +
+              CLOUD +
+              '</g><path d="M11 13l-2.5 3.5h2.5l-1.5 3" stroke="#ffd23f" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+          }[cat];
+          return `<svg viewBox="0 0 20 20" aria-hidden="true">${g}</svg>`;
+        }
+        function wxLine(k) {
+          const w = WX[k];
+          if (!w) return "";
+          const [cat, lab] = wxCat(w.code);
+          return `${wxIcon(cat, w.day)}<span>${Math.round(w.t)}° ${lab} · H ${Math.round(w.hi)}° L ${Math.round(w.lo)}°</span>`;
+        }
+        const mix = (a, b, t) =>
+          "#" +
+          [1, 3, 5]
+            .map((i) =>
+              Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t)
+                .toString(16)
+                .padStart(2, "0"),
+            )
+            .join("");
+        function skyFor(k, h) {
+          const [c1, c2, dk] = sky(h),
+            w = WX[k];
+          if (!w) return [c1, c2, dk];
+          const cat = wxCat(w.code)[0];
+          const t = { part: 0.15, cloud: 0.45, fog: 0.5, rain: 0.5, snow: 0.4, storm: 0.6 }[cat] || 0;
+          return [mix(c1, "#7d8699", t), mix(c2, "#7d8699", t), dk];
+        }
+        async function loadWx() {
+          try {
+            const res = await Promise.all(
+              P.map((p) =>
+                fetch(
+                  `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto`,
+                ).then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
+              ),
+            );
+            P.forEach((p, i) => {
+              const j = res[i];
+              WX[p.k] = {
+                t: +j.current.temperature_2m,
+                code: +j.current.weather_code,
+                day: !!j.current.is_day,
+                hi: +j.daily.temperature_2m_max[0],
+                lo: +j.daily.temperature_2m_min[0],
+              };
+            });
+            try {
+              localStorage.setItem("zwischenzeit-wx", JSON.stringify({ at: Date.now(), wx: WX }));
+            } catch (e) {}
+            tick();
+          } catch (e) {
+            // offline or blocked: keep the last weather we had
+          }
+        }
+
+        // ---------- weather effects ----------
+        function wxNow(k) {
+          const f = new URLSearchParams(location.search).get("wx"); // 테스트용: ?wx=rain | storm | snow | fog | cloud
+          if (f) return [f, f === "rain" ? "Rain" : ""];
+          const w = WX[k];
+          return w ? wxCat(w.code) : null;
+        }
+        const rnd = (i, s) => {
+          const x = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453;
+          return x - Math.floor(x);
+        };
+        function bodyOp(k) {
+          const c = wxNow(k);
+          return c ? ({ storm: 0.2, rain: 0.25, snow: 0.35, fog: 0.35, cloud: 0.6, part: 0.9 }[c[0]] ?? 1) : 1;
+        }
+        function fx(k) {
+          const c = wxNow(k);
+          if (!c) return "";
+          const [cat, lab] = c,
+            t = Date.now() / 1000;
+          // 화면이 1초마다 다시 그려져도 애니메이션이 끊기지 않게, 현재 시각 기준으로 진행 위치를 맞춰 줘요
+          const ph = (i, dur) => (-((t + rnd(i, 3) * 60) % dur)).toFixed(2);
+          let h = "";
+          if (cat === "rain" || cat === "storm") {
+            const n = lab === "Drizzle" ? 14 : cat === "storm" ? 44 : lab === "Showers" ? 34 : 26;
+            for (let i = 0; i < n; i++) {
+              const d = (lab === "Drizzle" ? 0.9 : 0.55) + rnd(i, 2) * 0.35;
+              h += `<i class="rd" style="left:${(rnd(i, 1) * 104).toFixed(1)}%;animation-duration:${d.toFixed(2)}s;animation-delay:${ph(i, d)}s"></i>`;
+            }
+            if (cat === "storm") h += `<i class="bolt" style="animation-delay:${(-(t % 7)).toFixed(2)}s"></i>`;
+          } else if (cat === "snow") {
+            for (let i = 0; i < 24; i++) {
+              const d = 6 + rnd(i, 2) * 5,
+                sz = (3 + rnd(i, 4) * 3).toFixed(1);
+              h += `<i class="sf" style="left:${(rnd(i, 1) * 100).toFixed(1)}%;width:${sz}px;height:${sz}px;animation-duration:${d.toFixed(1)}s;animation-delay:${ph(i, d)}s"></i>`;
+            }
+          } else if (cat === "fog") {
+            [28, 46, 64, 82].forEach((top, i) => {
+              const d = 14 + i * 3;
+              h += `<i class="fg" style="top:${top}%;animation-duration:${d}s;animation-delay:${ph(i, d)}s"></i>`;
+            });
+          } else if (cat === "cloud" || cat === "part") {
+            for (let i = 0; i < (cat === "cloud" ? 4 : 2); i++) {
+              const d = 40 + i * 12;
+              h += `<i class="cl" style="top:${8 + i * 17}%;width:${80 + i * 20}px;animation-duration:${d}s;animation-delay:${ph(i, d)}s"></i>`;
+            }
+          }
+          return h ? `<div class="fx" aria-hidden="true">${h}</div>` : "";
+        }
+
         function win(p) {
           const z = parts(p.tz),
             t = z.h * 60 + z.mi,
-            st = status(p.k, t),
-            [c1, c2, dk] = sky(z.h),
+            ns = nowStatus(p),
+            st = ns.st,
+            [c1, c2, dk] = skyFor(p.k, z.h),
             hf = z.h + z.mi / 60;
           const sun = hf >= 6 && hf < 20,
             tt = sun ? (hf - 6) / 14 : ((hf - 20 + 24) % 24) / 10;
@@ -673,11 +1072,13 @@
             month: "short",
           }).format(new Date());
           return `<article class="win${dk ? " dk" : ""}" style="--c1:${c1};--c2:${c2}">
-  <svg class="arc" viewBox="0 0 200 84" aria-hidden="true">${stars}<path d="M10 75 Q100 -15 190 75" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="2 5"/>${body}<line x1="0" y1="82" x2="200" y2="82" stroke="currentColor" stroke-opacity=".25"/></svg>
+  ${fx(p.k)}
+  <svg class="arc" viewBox="0 0 200 84" aria-hidden="true">${stars}<path d="M10 75 Q100 -15 190 75" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="2 5"/><g opacity="${bodyOp(p.k)}">${body}</g><line x1="0" y1="82" x2="200" y2="82" stroke="currentColor" stroke-opacity=".25"/></svg>
   <div class="who"><span class="nm">${p.n}</span><span class="city">${p.c}</span></div>
   <div class="time">${fmtM(t)}<span class="sec">:${pad(z.s)}</span></div>
   <div class="date">${date}</div>
-  <div class="pill ${st}"><i></i>${label(p.k, st)}</div></article>`;
+  <div class="wx">${wxLine(p.k)}</div>
+  <div class="pill ${st}"><i></i>${nowLabel(p, ns)}</div></article>`;
         }
 
         function tick() {
@@ -685,18 +1086,26 @@
           const g = (off(SYD) - off("Europe/Berlin")) / 60;
           document.getElementById("windows").innerHTML =
             win(me) + win(you) + `<p class="gap">Karlsruhe is <b>${g} hours</b> behind Sydney right now</p>`;
-          const zm = parts(me.tz),
-            zy = parts(you.tz);
-          const sm = status(me.k, zm.h * 60 + zm.mi),
-            sy = status(you.k, zy.h * 60 + zy.mi);
-          const left = dn(S.leave) - todayDn(SYD);
-          let msg =
+          const sm = nowStatus(me).st,
+            sy = nowStatus(you).st;
+          const msg =
             sm === "a" && sy === "a"
               ? `You're both awake right now. Good moment to call ${you.n}.`
               : sy === "s"
-                ? `${you.n} is asleep. Leave a message for when ${you.n === "Mika" ? "he" : "she"} wakes up.`
-                : `${you.n} might be up. Try a message first.`;
+                ? `${you.n} is asleep. Leave a message for when ${you.pr} wakes up.`
+                : sy === "a"
+                  ? `${you.n} is awake right now.`
+                  : `${you.n} might be up. Try a message first.`;
           document.getElementById("banner").textContent = msg;
+          const mns = nowStatus(me);
+          document.getElementById("mineQ").textContent = `${me.n}, are you up?`;
+          document.getElementById("mineNote").textContent = mns.manual
+            ? `${nowLabel(me, mns)}. ${you.n} sees this too.`
+            : `Tap when you wake up or go to bed, so ${you.n} knows.`;
+          document.getElementById("btnAwake").classList.toggle("on", mns.manual && mns.st === "a");
+          document.getElementById("btnAsleep").classList.toggle("on", mns.manual && mns.st === "s");
+          document.getElementById("btnAwake").setAttribute("aria-pressed", String(mns.manual && mns.st === "a"));
+          document.getElementById("btnAsleep").setAttribute("aria-pressed", String(mns.manual && mns.st === "s"));
         }
 
         function strip() {
@@ -707,11 +1116,12 @@
           const a = [],
             b = [],
             c = [];
+          const Mme = manual(me),
+            Myou = manual(you);
           for (let i = 0; i < 96; i++) {
-            const m = i * 15,
-              zo = parts(you.tz, new Date(base + (m - now) * 6e4));
-            const s1 = status(me.k, m),
-              s2 = status(you.k, zo.h * 60 + zo.mi);
+            const ms = base + (i * 15 - now) * 6e4;
+            const s1 = statusAt(me, ms, Mme),
+              s2 = statusAt(you, ms, Myou);
             a.push(s1);
             b.push(s2);
             c.push(s1 === "a" && s2 === "a" ? "a" : s1 !== "s" && s2 !== "s" ? "m" : "s");
@@ -723,7 +1133,7 @@
             `<span class="lab" style="grid-row:1">${me.n}</span>${row(a, "r1", 1)}<span class="lab" style="grid-row:2">${you.n}</span>${row(b, "r2", 2)}<span class="lab" style="grid-row:3">Both</span>${row(c, "r3", 3)}` +
             `<div class="nowl"><i style="left:${pct}%"></i><b style="left:${pct}%">now</b></div><div class="ticks" style="grid-row:4">${[0, 6, 12, 18, 24].map((h) => `<span style="left:${(h / 24) * 100}%">${pad(h % 24 === 0 && h ? 0 : h)}:00</span>`).join("")}</div>`;
           document.getElementById("stripnote").textContent =
-            `Shown in ${me.c} time for today. Faded parts are “maybe up” hours.`;
+            `Shown in ${me.c} time for today. Faded parts are “maybe up” hours. Awake / Asleep taps update it.`;
           let runs = [],
             st = -1;
           for (let i = 0; i <= 96; i++) {
@@ -806,12 +1216,17 @@
             const t = new Date(now + i * 864e5),
               g = off(SYD, t) - off("Europe/Berlin", t);
             if (g !== gp) {
-              ch.push([t, g]);
+              // narrow down to the hour it actually changes
+              let h = new Date(t.getTime() - 864e5);
+              while (off(SYD, h) - off("Europe/Berlin", h) === gp) h = new Date(h.getTime() + 36e5);
+              ch.push([h, g]);
               gp = g;
             }
           }
           const df = (t) =>
-            new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", year: "numeric" }).format(t);
+            new Intl.DateTimeFormat("en-AU", { timeZone: SYD, day: "numeric", month: "short", year: "numeric" }).format(
+              t,
+            );
           if (ch.length) {
             msg += ` Around ${df(ch[0][0])} it becomes ${ch[0][1] / 60} hours`;
             if (ch[1]) msg += `, then around ${df(ch[1][0])} ${ch[1][1] / 60} hours`;
@@ -829,28 +1244,182 @@
           o[p[0]] = v;
         };
         const form = document.getElementById("form");
-        form.querySelectorAll("[data-k]").forEach((el) => {
-          el.value = getK(el.dataset.k);
-        });
+        const fillForm = () =>
+          form.querySelectorAll("[data-k]").forEach((el) => {
+            el.value = getK(el.dataset.k);
+          });
+        const renderAll = () => {
+          tick();
+          strip();
+          counts();
+        };
+
+        // ---------- sync (Supabase) ----------
+        // "me" stays on each phone; everything else is shared.
+        const SYNC_KEYS = [
+          "suyeon",
+          "mika",
+          "leave",
+          "meet",
+          "callDay",
+          "callTime",
+          "vidDate",
+          "vidTime",
+          "live_suyeon",
+          "live_mika",
+        ];
+        const OBJ_KEYS = ["suyeon", "mika", "live_suyeon", "live_mika"];
+        const pending = new Set();
+        let pair = "",
+          lastRemote = "",
+          pushT;
+        try {
+          pair = localStorage.getItem("zwischenzeit-pair") || "";
+          lastRemote = localStorage.getItem("zwischenzeit-remote") || "";
+        } catch (e) {}
+        const persistSync = () => {
+          try {
+            localStorage.setItem("zwischenzeit-pair", pair);
+            localStorage.setItem("zwischenzeit-remote", lastRemote);
+          } catch (e) {}
+        };
+        const syncReady = () => SUPABASE_URL && SUPABASE_KEY;
+        const syncOn = () => syncReady() && pair.length >= 12;
+        const setSync = (m) => (document.getElementById("syncStatus").textContent = m);
+        const hhmm = () => fmtM(new Date().getHours() * 60 + new Date().getMinutes());
+        const offMsg = () =>
+          !syncReady()
+            ? "Sync isn't set up yet. Add the Supabase address and key at the top of the script."
+            : "Enter the same pair code (12+ characters) on both phones.";
+        async function rpc(fn, body) {
+          const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+            method: "POST",
+            headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          if (!r.ok) throw new Error(r.status);
+          const txt = await r.text();
+          return txt ? JSON.parse(txt) : null;
+        }
+        // Apply what the server has, except keys this phone changed and hasn't sent yet.
+        function applyRemote(r) {
+          const d = (r && r.data) || {};
+          for (const k of SYNC_KEYS) {
+            if (d[k] == null || pending.has(k)) continue;
+            S[k] = OBJ_KEYS.includes(k) ? { ...(S[k] || {}), ...d[k] } : String(d[k]);
+          }
+          lastRemote = r.updated_at;
+          save();
+          persistSync();
+          fillForm();
+          renderAll();
+        }
+        function queue(key, wait) {
+          if (!syncOn()) return;
+          pending.add(key);
+          setSync("Saving…");
+          clearTimeout(pushT);
+          pushT = setTimeout(push, wait);
+        }
+        // Sends only the changed keys; the server merges them into what's stored,
+        // so both phones can update their own parts without overwriting each other.
+        async function push(all) {
+          if (!syncOn()) return setSync(offMsg());
+          const keys = all ? SYNC_KEYS.slice() : [...pending];
+          if (!keys.length) return;
+          try {
+            const r = await rpc("set_settings", {
+              p_code: pair,
+              p_data: Object.fromEntries(keys.filter((k) => S[k] != null).map((k) => [k, S[k]])),
+            });
+            keys.forEach((k) => pending.delete(k));
+            if (r && r.updated_at) applyRemote(r);
+            setSync(`Synced at ${hhmm()}.`);
+            if (pending.size) queue([...pending][0], 300);
+          } catch (e) {
+            setSync("Couldn't sync. Check the connection and try again.");
+          }
+        }
+        async function pull() {
+          if (!syncOn()) return setSync(offMsg());
+          if (pending.size) return push();
+          try {
+            const r = await rpc("get_settings", { p_code: pair });
+            if (pending.size) return; // an edit happened while we were waiting: it gets pushed next
+            if (!r) return push(true); // first phone with this code: upload our settings
+            if (r.updated_at !== lastRemote) applyRemote(r);
+            setSync(`Synced at ${hhmm()}.`);
+          } catch (e) {
+            setSync("Couldn't sync. Check the connection and try again.");
+          }
+        }
+        function usePair(code) {
+          if (code.trim() === pair) return;
+          pair = code.trim();
+          lastRemote = "";
+          persistSync();
+          document.getElementById("pair").value = pair;
+          pull();
+        }
+
+        fillForm();
+        document.getElementById("pair").value = pair;
         form.addEventListener("input", (e) => {
           const el = e.target;
           if (!el.dataset.k || !el.value) return;
           setK(el.dataset.k, el.value);
           save();
-          tick();
-          strip();
-          counts();
+          renderAll();
+          const top = el.dataset.k.split(".")[0];
+          if (SYNC_KEYS.includes(top)) {
+            queue(top, 1500);
+          }
         });
         form.addEventListener("submit", (e) => e.preventDefault());
+        document.getElementById("pair").addEventListener("change", (e) => usePair(e.target.value));
+        document.getElementById("newCode").addEventListener("click", () => {
+          const a = "abcdefghjkmnpqrstuvwxyz23456789",
+            r = new Uint32Array(16);
+          crypto.getRandomValues(r);
+          const s = [...r].map((n) => a[n % a.length]).join("");
+          usePair(s.match(/.{4}/g).join("-"));
+        });
+        document.getElementById("copyCode").addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(pair);
+            setSync("Code copied. Send it to the other phone.");
+          } catch (e) {
+            setSync("Couldn't copy. Select the code and copy it by hand.");
+          }
+        });
+        document.getElementById("syncNow").addEventListener("click", () => (pending.size ? push() : pull()));
+        function setMine(st) {
+          const [me] = people();
+          S["live_" + me.k] = { st, at: Date.now() };
+          save();
+          renderAll();
+          queue("live_" + me.k, 300);
+        }
+        document.getElementById("btnAwake").addEventListener("click", () => setMine("a"));
+        document.getElementById("btnAsleep").addEventListener("click", () => setMine("s"));
+        document.addEventListener("visibilitychange", () => {
+          if (!document.hidden) {
+            pull();
+            loadWx();
+          }
+        });
 
-        tick();
-        strip();
-        counts();
+        renderAll();
+        setSync(syncOn() ? "Connecting…" : offMsg());
+        pull();
+        loadWx();
         setInterval(tick, 1000);
         setInterval(() => {
           strip();
           counts();
         }, 30000);
+        setInterval(pull, 60000);
+        setInterval(loadWx, 15 * 60000);
       }
     </script>
   </body>
