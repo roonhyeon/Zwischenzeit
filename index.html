@@ -606,26 +606,90 @@
           transition: none;
         }
       }
+            [hidden] { display: none !important; }
+      html { scroll-behavior: auto; }
+      @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+      .hero { position: relative; min-height: 100svh; display: flex; flex-direction: column; overflow: hidden; color: #15131c; --c1: #58a6ff; --c2: #d6ecff; background: linear-gradient(180deg, var(--c1), var(--c2)); }
+      .hero.dk { color: #fff; }
+      .hero .fx { --h: 120svh; }
+      @keyframes fallw {
+        from { transform: translate3d(0, -24px, 0) rotate(12deg); }
+        to { transform: translate3d(calc(var(--h) * -0.21), var(--h), 0) rotate(12deg); }
+      }
+      .hero .fx .rd { animation-name: fallw; }
+      .hero-in { position: relative; z-index: 1; flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 16px max(5vw, 16px) 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+      .h-top { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; opacity: 0.85; }
+      .h-title { font: 700 18px Sora, sans-serif; }
+      .hero .arc { max-width: 520px; margin: 0 auto 8px; }
+      .hero .who { justify-content: center; gap: 10px; }
+      .hero .nm { font-size: 22px; }
+      .hero .time { font-size: clamp(64px, 20vw, 120px); text-align: center; margin-top: 4px; }
+      .hero .date { text-align: center; font-size: 16px; }
+      .hero .wx { justify-content: center; font-size: 16px; }
+      .h-pill { text-align: center; }
+      .h-msg { text-align: center; margin: 12px 0 0; font-weight: 500; }
+      .h-bot { display: grid; gap: 12px; }
+      .hero button { background: rgba(255, 255, 255, 0.72); color: #15131c; border-color: transparent; }
+      .hero.dk button { background: rgba(255, 255, 255, 0.18); color: #fff; }
+      .hero .seg button.on { background: #15131c; color: #fff; }
+      .hero.dk .seg button.on { background: #fff; color: #15131c; }
+      .hero button.lnk, .hero.dk button.lnk { background: none; border: 0; padding: 0; min-height: 44px; text-decoration: underline; color: inherit; }
+      .music { background: rgba(255, 255, 255, 0.55); color: #15131c; border-radius: 18px; padding: 12px 14px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+      .hero.dk .music { background: rgba(255, 255, 255, 0.14); color: #fff; }
+      .m-row { display: flex; align-items: center; gap: 10px; }
+      .m-text { flex: 1; min-width: 0; }
+      .m-text small { display: block; font-size: 13px; opacity: 0.8; }
+      .m-text b { display: block; font: 600 16px Sora, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .m-player iframe { display: block; width: 100%; border: 0; border-radius: 12px; margin-top: 10px; }
+      .m-player iframe.yt { aspect-ratio: 16 / 9; height: auto; }
+      .m-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; font-size: 14px; }
+      #mLinks { display: contents; }
+      .m-links a { color: inherit; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+      .hmine { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+      .hmine p { margin: 0; font-weight: 600; flex: 1 1 180px; }
+      .hmine small { display: block; font-weight: 400; font-size: 14px; opacity: 0.8; }
+      .more { display: flex; align-items: center; justify-content: center; min-height: 44px; color: inherit; font-size: 14px; opacity: 0.85; }
     </style>
   </head>
   <body>
-    <main>
-      <header class="band top">
-        <h1>Zwischenzeit</h1>
-        <p class="sub">Suyeon in Sydney · Mika in Karlsruhe · the time in between</p>
-        <p class="banner" id="banner"></p>
-      </header>
-
-      <section class="band windows" id="windows" aria-live="off"></section>
-
-      <section class="band mine">
-        <p><span id="mineQ">Are you up?</span><small id="mineNote"></small></p>
-        <div class="seg">
-          <button type="button" id="btnAwake">Awake</button>
-          <button type="button" id="btnAsleep">Asleep</button>
+    <section class="hero" id="hero">
+      <div class="fx" id="heroFx" aria-hidden="true"></div>
+      <div class="hero-in">
+        <div class="h-top">
+          <span class="h-title">Zwischenzeit</span>
+          <span id="gapTxt"></span>
         </div>
-      </section>
+        <div class="h-mid">
+          <svg id="heroArc" class="arc" viewBox="0 0 200 84" aria-hidden="true"></svg>
+          <div class="who"><span class="nm" id="hName"></span><span class="city" id="hCity"></span></div>
+          <div class="time" id="hTime"></div>
+          <div class="date" id="hDate"></div>
+          <div class="wx" id="hWx"></div>
+          <div class="h-pill"><div class="pill" id="hPill"><i></i><span id="hPillT"></span></div></div>
+          <p class="h-msg" id="banner"></p>
+        </div>
+        <div class="h-bot">
+          <div class="music" id="music">
+            <div class="m-row">
+              <div class="m-text"><small id="mWho"></small><b id="mTitle"></b></div>
+              <button type="button" id="mPlay" hidden>Play</button>
+            </div>
+            <div class="m-player" id="mPlayer" hidden></div>
+            <div class="m-links"><span id="mLinks"></span><button type="button" class="lnk" id="mShare">Share my song</button></div>
+          </div>
+          <div class="hmine">
+            <p><span id="mineQ">Are you up?</span><small id="mineNote"></small></p>
+            <div class="seg">
+              <button type="button" id="btnAwake">Awake</button>
+              <button type="button" id="btnAsleep">Asleep</button>
+            </div>
+          </div>
+          <a class="more" href="#more">Both-awake hours, countdowns ↓</a>
+        </div>
+      </div>
+    </section>
 
+    <main id="more">
       <section class="band">
         <h2>When are we both awake?</h2>
         <p class="muted" id="stripnote"></p>
@@ -706,6 +770,16 @@
                 <button type="button" id="syncNow">Sync now</button>
               </div>
               <p class="tiny" id="syncStatus">Sync is off.</p>
+            </fieldset>
+            <fieldset id="songBox">
+              <legend>Share my song</legend>
+              <label class="wide">Song link<input id="songLink" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="YouTube Music or Apple Music link" /></label>
+              <label class="wide">Title<input id="songTitle" type="text" autocomplete="off" placeholder="Song - Artist" /></label>
+              <div class="btns">
+                <button type="button" id="songShare">Share</button>
+                <button type="button" id="songClear">Clear</button>
+              </div>
+              <p class="tiny" id="songMsg">Open the song, tap Share, Copy link, then paste it here.</p>
             </fieldset>
           </form>
         </details>
@@ -1267,8 +1341,10 @@
           "vidTime",
           "live_suyeon",
           "live_mika",
+          "music_suyeon",
+          "music_mika",
         ];
-        const OBJ_KEYS = ["suyeon", "mika", "live_suyeon", "live_mika"];
+        const OBJ_KEYS = ["suyeon", "mika", "live_suyeon", "live_mika", "music_suyeon", "music_mika"];
         const pending = new Set();
         let pair = "",
           lastRemote = "",
