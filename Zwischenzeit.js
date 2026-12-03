@@ -124,15 +124,12 @@ function arcImage(h, mi, c1, w = 300, hgt = 90) {
 function midnightOf(z) { return new Date(now.getTime() - ((z.h * 60 + z.mi) * 60 + z.s) * 1000); }
 
 function addClock(stack, z, size, color) {
-  if (z.h === 0) {
-    // the timer style drops the hour during 00:xx, so show plain text in that hour
-    const t = stack.addText(fmtM(z.h * 60 + z.mi));
-    t.font = Font.semiboldRoundedSystemFont(size);
-    t.textColor = color;
-    return t;
-  }
-  const d = stack.addDate(midnightOf(z));
-  d.applyTimerStyle();
+  // Show the other person's local time with iOS's own clock style.
+  // The date is shifted by the time-zone difference, so the phone's local reading equals their local time.
+  const deviceOff = -now.getTimezoneOffset();
+  const shift = off(you.tz, now) - deviceOff;
+  const d = stack.addDate(new Date(now.getTime() + shift * 60000));
+  d.applyTimeStyle();
   d.font = Font.semiboldRoundedSystemFont(size);
   d.textColor = color;
   d.lineLimit = 1;
