@@ -64,5 +64,4 @@ Pick one, open an issue, send a pull request. I'll review it. Strictly.
 
 - [ ] **Today's photo**: one photo and one line a day from each of us, shown in the app and the widget
 - [ ] **Push notification** when the other person posts something
-- [ ] **Fix the 00:xx hour in the widget**: the live timer drops the hour after midnight. There must be a cleverer trick.
 - [ ] **widget**
