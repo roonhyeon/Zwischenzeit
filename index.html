@@ -1079,49 +1079,12 @@
           const c = wxNow(k);
           return c ? ({ storm: 0.2, rain: 0.25, snow: 0.35, fog: 0.35, cloud: 0.6, part: 0.9 }[c[0]] ?? 1) : 1;
         }
-        function fx(k) {
-          const c = wxNow(k);
-          if (!c) return "";
-          const [cat, lab] = c,
-            t = Date.now() / 1000;
-          // 화면이 1초마다 다시 그려져도 애니메이션이 끊기지 않게, 현재 시각 기준으로 진행 위치를 맞춰 줘요
-          const ph = (i, dur) => (-((t + rnd(i, 3) * 60) % dur)).toFixed(2);
-          let h = "";
-          if (cat === "rain" || cat === "storm") {
-            const n = lab === "Drizzle" ? 14 : cat === "storm" ? 44 : lab === "Showers" ? 34 : 26;
-            for (let i = 0; i < n; i++) {
-              const d = (lab === "Drizzle" ? 0.9 : 0.55) + rnd(i, 2) * 0.35;
-              h += `<i class="rd" style="left:${(rnd(i, 1) * 104).toFixed(1)}%;animation-duration:${d.toFixed(2)}s;animation-delay:${ph(i, d)}s"></i>`;
-            }
-            if (cat === "storm") h += `<i class="bolt" style="animation-delay:${(-(t % 7)).toFixed(2)}s"></i>`;
-          } else if (cat === "snow") {
-            for (let i = 0; i < 24; i++) {
-              const d = 6 + rnd(i, 2) * 5,
-                sz = (3 + rnd(i, 4) * 3).toFixed(1);
-              h += `<i class="sf" style="left:${(rnd(i, 1) * 100).toFixed(1)}%;width:${sz}px;height:${sz}px;animation-duration:${d.toFixed(1)}s;animation-delay:${ph(i, d)}s"></i>`;
-            }
-          } else if (cat === "fog") {
-            [28, 46, 64, 82].forEach((top, i) => {
-              const d = 14 + i * 3;
-              h += `<i class="fg" style="top:${top}%;animation-duration:${d}s;animation-delay:${ph(i, d)}s"></i>`;
-            });
-          } else if (cat === "cloud" || cat === "part") {
-            for (let i = 0; i < (cat === "cloud" ? 4 : 2); i++) {
-              const d = 40 + i * 12;
-              h += `<i class="cl" style="top:${8 + i * 17}%;width:${80 + i * 20}px;animation-duration:${d}s;animation-delay:${ph(i, d)}s"></i>`;
-            }
-          }
-          return h ? `<div class="fx" aria-hidden="true">${h}</div>` : "";
-        }
+                const $ = (id) => document.getElementById(id);
 
-        function win(p) {
-          const z = parts(p.tz),
-            t = z.h * 60 + z.mi,
-            ns = nowStatus(p),
-            st = ns.st,
-            [c1, c2, dk] = skyFor(p.k, z.h),
-            hf = z.h + z.mi / 60;
-          const sun = hf >= 6 && hf < 20,
+        // ---------- full-screen sky: the other person's city ----------
+        function arcSvg(p, z, c1) {
+          const hf = z.h + z.mi / 60,
+            sun = hf >= 6 && hf < 20,
             tt = sun ? (hf - 6) / 14 : ((hf - 20 + 24) % 24) / 10;
           const x = (1 - tt) ** 2 * 10 + 2 * (1 - tt) * tt * 100 + tt * tt * 190,
             y = (1 - tt) ** 2 * 75 + 2 * (1 - tt) * tt * -15 + tt * tt * 75;
@@ -1130,39 +1093,83 @@
             : `<circle cx="${x}" cy="${y}" r="8" fill="#f4f1ff"/><circle cx="${x + 4}" cy="${y - 3}" r="7" fill="${c1}"/>`;
           const stars = sun
             ? ""
-            : [
-                [30, 20],
-                [60, 8],
-                [150, 14],
-                [178, 30],
-                [110, 30],
-              ]
+            : [[30, 20], [60, 8], [150, 14], [178, 30], [110, 30]]
                 .map(([a, b]) => `<circle cx="${a}" cy="${b}" r="1.1" fill="#fff" opacity=".7"/>`)
                 .join("");
-          const date = new Intl.DateTimeFormat("en-AU", {
-            timeZone: p.tz,
+          return `${stars}<path d="M10 75 Q100 -15 190 75" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="2 5"/><g opacity="${bodyOp(p.k)}">${body}</g><line x1="0" y1="82" x2="200" y2="82" stroke="currentColor" stroke-opacity=".25"/>`;
+        }
+
+        // weather effects, drawn once whenever the weather changes (not every second)
+        function fxInner(k) {
+          const c = wxNow(k);
+          if (!c) return "";
+          const [cat, lab] = c,
+            t = Date.now() / 1000;
+          const ph = (i, dur) => (-((t + rnd(i, 3) * 60) % dur)).toFixed(2);
+          let h = "";
+          if (cat === "rain" || cat === "storm") {
+            const n = lab === "Drizzle" ? 30 : cat === "storm" ? 90 : lab === "Showers" ? 70 : 55;
+            for (let i = 0; i < n; i++) {
+              const d = (lab === "Drizzle" ? 1.6 : 0.9) + rnd(i, 2) * 0.5;
+              h += `<i class="rd" style="left:${(rnd(i, 1) * 104).toFixed(1)}%;animation-duration:${d.toFixed(2)}s;animation-delay:${ph(i, d)}s"></i>`;
+            }
+            if (cat === "storm") h += `<i class="bolt" style="animation-delay:${(-(t % 7)).toFixed(2)}s"></i>`;
+          } else if (cat === "snow") {
+            for (let i = 0; i < 48; i++) {
+              const d = 9 + rnd(i, 2) * 6,
+                sz = (3 + rnd(i, 4) * 4).toFixed(1);
+              h += `<i class="sf" style="left:${(rnd(i, 1) * 100).toFixed(1)}%;width:${sz}px;height:${sz}px;animation-duration:${d.toFixed(1)}s;animation-delay:${ph(i, d)}s"></i>`;
+            }
+          } else if (cat === "fog") {
+            [18, 34, 50, 66, 82].forEach((top, i) => {
+              const d = 14 + i * 3;
+              h += `<i class="fg" style="top:${top}%;animation-duration:${d}s;animation-delay:${ph(i, d)}s"></i>`;
+            });
+          } else if (cat === "cloud" || cat === "part") {
+            const n = cat === "cloud" ? 5 : 3;
+            for (let i = 0; i < n; i++) {
+              const d = 50 + i * 14;
+              h += `<i class="cl" style="top:${6 + i * 16}%;width:${160 + i * 40}px;height:${40 + i * 8}px;animation-duration:${d}s;animation-delay:${ph(i, d)}s"></i>`;
+            }
+          }
+          return h;
+        }
+
+        let fxSig = "";
+        function tick() {
+          const [me, you] = people();
+          const z = parts(you.tz),
+            t = z.h * 60 + z.mi,
+            ns = nowStatus(you),
+            [c1, c2, dk] = skyFor(you.k, z.h);
+          const hero = $("hero");
+          hero.style.setProperty("--c1", c1);
+          hero.style.setProperty("--c2", c2);
+          hero.classList.toggle("dk", !!dk);
+          const c = wxNow(you.k),
+            sig = you.k + "|" + (c ? c[0] + c[1] : "");
+          if (sig !== fxSig) {
+            fxSig = sig;
+            $("heroFx").innerHTML = fxInner(you.k);
+          }
+          $("heroArc").innerHTML = arcSvg(you, z, c1);
+          $("hName").textContent = you.n;
+          $("hCity").textContent = you.c;
+          $("hTime").innerHTML = `${fmtM(t)}<span class="sec">:${pad(z.s)}</span>`;
+          $("hDate").textContent = new Intl.DateTimeFormat("en-AU", {
+            timeZone: you.tz,
             weekday: "long",
             day: "numeric",
             month: "short",
           }).format(new Date());
-          return `<article class="win${dk ? " dk" : ""}" style="--c1:${c1};--c2:${c2}">
-  ${fx(p.k)}
-  <svg class="arc" viewBox="0 0 200 84" aria-hidden="true">${stars}<path d="M10 75 Q100 -15 190 75" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="2 5"/><g opacity="${bodyOp(p.k)}">${body}</g><line x1="0" y1="82" x2="200" y2="82" stroke="currentColor" stroke-opacity=".25"/></svg>
-  <div class="who"><span class="nm">${p.n}</span><span class="city">${p.c}</span></div>
-  <div class="time">${fmtM(t)}<span class="sec">:${pad(z.s)}</span></div>
-  <div class="date">${date}</div>
-  <div class="wx">${wxLine(p.k)}</div>
-  <div class="pill ${st}"><i></i>${nowLabel(p, ns)}</div></article>`;
-        }
+          $("hWx").innerHTML = wxLine(you.k);
+          $("hPill").className = "pill " + ns.st;
+          $("hPillT").textContent = nowLabel(you, ns);
+          $("gapTxt").textContent = `Karlsruhe is ${(off(SYD) - off("Europe/Berlin")) / 60} hours behind Sydney`;
 
-        function tick() {
-          const [me, you] = people();
-          const g = (off(SYD) - off("Europe/Berlin")) / 60;
-          document.getElementById("windows").innerHTML =
-            win(me) + win(you) + `<p class="gap">Karlsruhe is <b>${g} hours</b> behind Sydney right now</p>`;
           const sm = nowStatus(me).st,
-            sy = nowStatus(you).st;
-          const msg =
+            sy = ns.st;
+          $("banner").textContent =
             sm === "a" && sy === "a"
               ? `You're both awake right now. Good moment to call ${you.n}.`
               : sy === "s"
@@ -1170,18 +1177,173 @@
                 : sy === "a"
                   ? `${you.n} is awake right now.`
                   : `${you.n} might be up. Try a message first.`;
-          document.getElementById("banner").textContent = msg;
           const mns = nowStatus(me);
-          document.getElementById("mineQ").textContent = `${me.n}, are you up?`;
-          document.getElementById("mineNote").textContent = mns.manual
+          $("mineQ").textContent = `${me.n}, are you up?`;
+          $("mineNote").textContent = mns.manual
             ? `${nowLabel(me, mns)}. ${you.n} sees this too.`
             : `Tap when you wake up or go to bed, so ${you.n} knows.`;
-          document.getElementById("btnAwake").classList.toggle("on", mns.manual && mns.st === "a");
-          document.getElementById("btnAsleep").classList.toggle("on", mns.manual && mns.st === "s");
-          document.getElementById("btnAwake").setAttribute("aria-pressed", String(mns.manual && mns.st === "a"));
-          document.getElementById("btnAsleep").setAttribute("aria-pressed", String(mns.manual && mns.st === "s"));
+          $("btnAwake").classList.toggle("on", mns.manual && mns.st === "a");
+          $("btnAsleep").classList.toggle("on", mns.manual && mns.st === "s");
+          $("btnAwake").setAttribute("aria-pressed", String(mns.manual && mns.st === "a"));
+          $("btnAsleep").setAttribute("aria-pressed", String(mns.manual && mns.st === "s"));
+          renderMusic();
         }
 
+        // ---------- shared song ----------
+        function parseSong(raw) {
+          let u;
+          try {
+            u = new URL(String(raw || "").trim());
+          } catch (e) {
+            return null;
+          }
+          const h = u.hostname.replace(/^www\./, "");
+          const ytId = (id) => (/^[\w-]{11}$/.test(id || "") ? id : null);
+          let id = null;
+          if (h === "music.youtube.com" || h === "youtube.com" || h === "m.youtube.com") id = ytId(u.searchParams.get("v"));
+          else if (h === "youtu.be") id = ytId(u.pathname.slice(1));
+          if (id) return { svc: "yt", id, url: `https://music.youtube.com/watch?v=${id}` };
+          if (h === "music.apple.com") {
+            const m = u.pathname.match(/^\/([a-z]{2})\/(album|song|playlist)\/(?:[^/]+\/)?([\w.-]+)\/?$/);
+            if (!m) return null;
+            const i = /^\d+$/.test(u.searchParams.get("i") || "") ? u.searchParams.get("i") : "";
+            const path = u.pathname.replace(/\/$/, "");
+            const q = i ? "?i=" + i : "";
+            return {
+              svc: "am",
+              cc: m[1],
+              cid: m[3],
+              tid: i || (m[2] === "song" ? m[3] : ""),
+              single: !!i || m[2] === "song",
+              url: `https://music.apple.com${path}${q}`,
+              embed: `https://embed.music.apple.com${path}${q}`,
+            };
+          }
+          return null;
+        }
+        async function fetchSong(p) {
+          try {
+            if (p.svc === "yt") {
+              const r = await fetch(
+                `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent("https://www.youtube.com/watch?v=" + p.id)}`,
+              );
+              if (!r.ok) return null;
+              const j = await r.json();
+              return { title: j.title || "", artist: String(j.author_name || "").replace(/ - Topic$/, "") };
+            }
+            const r = await fetch(`https://itunes.apple.com/lookup?id=${p.tid || p.cid}&country=${p.cc}`);
+            if (!r.ok) return null;
+            const x = ((await r.json()).results || [])[0];
+            return x ? { title: x.trackName || x.collectionName || "", artist: x.artistName || "" } : null;
+          } catch (e) {
+            return null;
+          }
+        }
+
+        let musicSig = "";
+        function renderMusic() {
+          const [, you] = people();
+          const M = S["music_" + you.k],
+            p = M && M.url ? parseSong(M.url) : null,
+            title = p && M.title ? String(M.title) : "",
+            sig = you.k + "|" + (p ? p.url : "") + "|" + title;
+          if (sig === musicSig) return; // don't rebuild the player every second
+          musicSig = sig;
+          $("mPlayer").hidden = true;
+          $("mPlayer").textContent = "";
+          $("mPlay").textContent = "Play";
+          $("mPlay").hidden = !p;
+          $("mTitle").hidden = !p;
+          $("mTitle").textContent = title || "a song";
+          $("mWho").textContent = p ? `${you.n} is listening to` : `${you.n} hasn't shared a song yet`;
+          const links = $("mLinks");
+          links.textContent = "";
+          const add = (href, text) => {
+            const a = document.createElement("a");
+            a.href = href;
+            a.target = "_blank";
+            a.rel = "noopener";
+            a.textContent = text;
+            links.appendChild(a);
+          };
+          if (p && p.svc === "yt") add(p.url, "Open in YouTube Music");
+          if (p && p.svc === "am" && title)
+            add("https://music.youtube.com/search?q=" + encodeURIComponent(title), "Find on YouTube Music");
+        }
+        $("mPlay").addEventListener("click", () => {
+          const [, you] = people();
+          const M = S["music_" + you.k],
+            p = M && M.url ? parseSong(M.url) : null,
+            box = $("mPlayer"),
+            btn = $("mPlay");
+          if (!p) return;
+          if (!box.hidden) {
+            box.hidden = true;
+            box.textContent = ""; // removing the player stops the music
+            btn.textContent = "Play";
+            return;
+          }
+          const f = document.createElement("iframe");
+          f.title = "Music player";
+          f.referrerPolicy = "strict-origin-when-cross-origin";
+          if (p.svc === "yt") {
+            f.className = "yt";
+            f.src = `https://www.youtube.com/embed/${p.id}?playsinline=1&rel=0&autoplay=1`;
+            f.allow = "autoplay; encrypted-media; picture-in-picture";
+            f.allowFullscreen = true;
+          } else {
+            f.src = p.embed;
+            f.height = p.single ? "175" : "450";
+            f.allow = "autoplay *; encrypted-media *;";
+            f.setAttribute(
+              "sandbox",
+              "allow-forms allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation",
+            );
+          }
+          box.appendChild(f);
+          box.hidden = false;
+          btn.textContent = "Stop";
+        });
+        $("mShare").addEventListener("click", () => {
+          $("settings").open = true;
+          $("songBox").scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+
+        const setSong = (m) => ($("songMsg").textContent = m);
+        $("songLink").addEventListener("change", async () => {
+          const p = parseSong($("songLink").value);
+          if (!p) return setSong("That doesn't look like a YouTube Music or Apple Music song link.");
+          setSong("Looking up the title…");
+          const info = await fetchSong(p);
+          if (info && info.title) {
+            $("songTitle").value = info.artist ? `${info.title} - ${info.artist}` : info.title;
+            setSong("Found it. Check the title, then press Share.");
+          } else {
+            setSong("Couldn't read the title automatically. Type it in, then press Share.");
+          }
+        });
+        $("songShare").addEventListener("click", () => {
+          const [me, you] = people(),
+            p = parseSong($("songLink").value);
+          if (!p) return setSong("Paste a YouTube Music or Apple Music song link first.");
+          S["music_" + me.k] = { url: p.url, title: $("songTitle").value.trim().slice(0, 120), at: Date.now() };
+          save();
+          renderAll();
+          queue("music_" + me.k, 300);
+          setSong(
+            syncOn() ? `Shared. ${you.n} will see it within a minute.` : "Saved on this phone only. Turn on sync to share it.",
+          );
+        });
+        $("songClear").addEventListener("click", () => {
+          const [me] = people();
+          S["music_" + me.k] = { url: "", title: "", at: Date.now() };
+          $("songLink").value = "";
+          $("songTitle").value = "";
+          save();
+          queue("music_" + me.k, 300);
+          setSong("Cleared.");
+        });
+        
         function strip() {
           const [me, you] = people(),
             z = parts(me.tz),
