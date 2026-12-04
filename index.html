@@ -791,6 +791,17 @@
     </main>
 
     <script>
+      if (/[?&]debug/.test(location.search)) {
+        window.addEventListener("error", function (e) {
+          var d = document.createElement("pre");
+          d.style.cssText =
+            "position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#000;color:#fff;font:12px/1.4 monospace;padding:8px;border-radius:8px;white-space:pre-wrap";
+          d.textContent = e.message + " (line " + e.lineno + ")";
+          document.body.appendChild(d);
+        });
+      }
+    </script>
+    <script>
       {
         const SUPABASE_URL = "https://fqbtfiihbgukiedupeik.supabase.co";
         const SUPABASE_KEY = "sb_publishable_hCwnEPVLPC3U0b__D2lgWg_uIxcJU4P";
@@ -960,19 +971,31 @@
           return [me, P.find((p) => p !== me)];
         };
 
-        function sky(h) {
-          if (h < 5 || h >= 21) return ["#141a3a", "#2d3468", 1];
-          if (h < 7) return ["#ff9f7a", "#ffe1cc", 0];
-          if (h < 18) return ["#58a6ff", "#d6ecff", 0];
-          return ["#ff7a59", "#3a3f7a", 1];
-        }
-
         // ---------- weather (Open-Meteo, free, no key) ----------
         let WX = {};
         try {
           const c = JSON.parse(localStorage.getItem("zwischenzeit-wx") || "{}");
           if (c.at && Date.now() - c.at < 3 * 36e5) WX = c.wx || {};
         } catch (e) {}
+
+        // Real sunrise and sunset of each city (minutes since local midnight).
+        const hm2m = (s) => {
+          const m = /T(\d{2}):(\d{2})/.exec(String(s || ""));
+          return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+        };
+        function sunOf(k) {
+          const w = WX[k];
+          return w && w.sr != null && w.ss != null ? { sr: w.sr, ss: w.ss } : { sr: 360, ss: 1200 };
+        }
+        // Sky colours follow the real sunrise and sunset, not fixed hours.
+        function sky(k, t) {
+          const { sr, ss } = sunOf(k);
+          if (t >= sr - 45 && t < sr + 60) return ["#ff9f7a", "#ffe1cc", 0]; // dawn
+          if (t >= sr + 60 && t < ss - 90) return ["#58a6ff", "#d6ecff", 0]; // day
+          if (t >= ss - 90 && t < ss + 45) return ["#ff7a59", "#3a3f7a", 1]; // dusk
+          return ["#141a3a", "#2d3468", 1]; // night
+        }
+
         function wxCat(code) {
           if (code === 0) return ["clear", "Clear"];
           if (code === 1) return ["part", "Mostly clear"];
@@ -1028,20 +1051,20 @@
                 .padStart(2, "0"),
             )
             .join("");
-        function skyFor(k, h) {
-          const [c1, c2, dk] = sky(h),
+        function skyFor(k, t) {
+          const [c1, c2, dk] = sky(k, t),
             w = WX[k];
           if (!w) return [c1, c2, dk];
           const cat = wxCat(w.code)[0];
-          const t = { part: 0.15, cloud: 0.45, fog: 0.5, rain: 0.5, snow: 0.4, storm: 0.6 }[cat] || 0;
-          return [mix(c1, "#7d8699", t), mix(c2, "#7d8699", t), dk];
+          const m = { part: 0.15, cloud: 0.45, fog: 0.5, rain: 0.5, snow: 0.4, storm: 0.6 }[cat] || 0;
+          return [mix(c1, "#7d8699", m), mix(c2, "#7d8699", m), dk];
         }
         async function loadWx() {
           try {
             const res = await Promise.all(
               P.map((p) =>
                 fetch(
-                  `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto`,
+                  `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=1&timezone=auto`,
                 ).then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
               ),
             );
@@ -1053,6 +1076,8 @@
                 day: !!j.current.is_day,
                 hi: +j.daily.temperature_2m_max[0],
                 lo: +j.daily.temperature_2m_min[0],
+                sr: hm2m(j.daily.sunrise[0]),
+                ss: hm2m(j.daily.sunset[0]),
               };
             });
             try {
@@ -1066,7 +1091,7 @@
 
         // ---------- weather effects ----------
         function wxNow(k) {
-          const f = new URLSearchParams(location.search).get("wx"); // 테스트용: ?wx=rain | storm | snow | fog | cloud
+          const f = new URLSearchParams(location.search).get("wx"); // test: ?wx=rain | storm | snow | fog | cloud
           if (f) return [f, f === "rain" ? "Rain" : ""];
           const w = WX[k];
           return w ? wxCat(w.code) : null;
@@ -1079,13 +1104,14 @@
           const c = wxNow(k);
           return c ? ({ storm: 0.2, rain: 0.25, snow: 0.35, fog: 0.35, cloud: 0.6, part: 0.9 }[c[0]] ?? 1) : 1;
         }
-                const $ = (id) => document.getElementById(id);
+        const $ = (id) => document.getElementById(id);
 
         // ---------- full-screen sky: the other person's city ----------
         function arcSvg(p, z, c1) {
-          const hf = z.h + z.mi / 60,
-            sun = hf >= 6 && hf < 20,
-            tt = sun ? (hf - 6) / 14 : ((hf - 20 + 24) % 24) / 10;
+          const t = z.h * 60 + z.mi + z.s / 60,
+            { sr, ss } = sunOf(p.k),
+            sun = t >= sr && t < ss,
+            tt = sun ? (t - sr) / (ss - sr) : ((t - ss + 1440) % 1440) / (1440 - (ss - sr));
           const x = (1 - tt) ** 2 * 10 + 2 * (1 - tt) * tt * 100 + tt * tt * 190,
             y = (1 - tt) ** 2 * 75 + 2 * (1 - tt) * tt * -15 + tt * tt * 75;
           const body = sun
@@ -1141,7 +1167,7 @@
           const z = parts(you.tz),
             t = z.h * 60 + z.mi,
             ns = nowStatus(you),
-            [c1, c2, dk] = skyFor(you.k, z.h);
+            [c1, c2, dk] = skyFor(you.k, t);
           const hero = $("hero");
           hero.style.setProperty("--c1", c1);
           hero.style.setProperty("--c2", c2);
@@ -1343,19 +1369,20 @@
           queue("music_" + me.k, 300);
           setSong("Cleared.");
         });
-        
+
         function strip() {
           const [me, you] = people(),
             z = parts(me.tz),
-            now = z.h * 60 + z.mi,
-            base = Date.now();
+            nowM = z.h * 60 + z.mi,
+            base = Date.now(),
+            mid = base - (nowM * 60 + z.s) * 1000; // this moment minus the time of day = local midnight
           const a = [],
             b = [],
             c = [];
           const Mme = manual(me),
             Myou = manual(you);
           for (let i = 0; i < 96; i++) {
-            const ms = base + (i * 15 - now) * 6e4;
+            const ms = mid + i * 15 * 6e4;
             const s1 = statusAt(me, ms, Mme),
               s2 = statusAt(you, ms, Myou);
             a.push(s1);
@@ -1364,7 +1391,7 @@
           }
           const row = (arr, cls, r) =>
             `<div class="cells ${cls}" style="grid-row:${r}">${arr.map((s) => `<span class="${s}"></span>`).join("")}</div>`;
-          const pct = (now / 1440) * 100;
+          const pct = (nowM / 1440) * 100;
           document.getElementById("strip").innerHTML =
             `<span class="lab" style="grid-row:1">${me.n}</span>${row(a, "r1", 1)}<span class="lab" style="grid-row:2">${you.n}</span>${row(b, "r2", 2)}<span class="lab" style="grid-row:3">Both</span>${row(c, "r3", 3)}` +
             `<div class="nowl"><i style="left:${pct}%"></i><b style="left:${pct}%">now</b></div><div class="ticks" style="grid-row:4">${[0, 6, 12, 18, 24].map((h) => `<span style="left:${(h / 24) * 100}%">${pad(h % 24 === 0 && h ? 0 : h)}:00</span>`).join("")}</div>`;
@@ -1640,22 +1667,39 @@
         }
         document.getElementById("btnAwake").addEventListener("click", () => setMine("a"));
         document.getElementById("btnAsleep").addEventListener("click", () => setMine("s"));
+
+        // Redraw right away when the app comes back to the screen, so no old time is shown.
         document.addEventListener("visibilitychange", () => {
           if (!document.hidden) {
+            renderAll();
             pull();
             loadWx();
           }
         });
+        window.addEventListener("pageshow", () => renderAll());
 
         renderAll();
         setSync(syncOn() ? "Connecting…" : offMsg());
         pull();
         loadWx();
-        setInterval(tick, 1000);
-        setInterval(() => {
-          strip();
-          counts();
-        }, 30000);
+
+        // Tick exactly on each second; refresh the bar and countdowns exactly on each minute.
+        let lastMin = Math.floor(Date.now() / 6e4);
+        function loop() {
+          try {
+            tick();
+            const m = Math.floor(Date.now() / 6e4);
+            if (m !== lastMin) {
+              lastMin = m;
+              strip();
+              counts();
+            }
+          } catch (e) {
+            console.error(e);
+          }
+          setTimeout(loop, 1000 - (Date.now() % 1000) + 15);
+        }
+        setTimeout(loop, 1000 - (Date.now() % 1000) + 15);
         setInterval(pull, 60000);
         setInterval(loadWx, 15 * 60000);
       }
