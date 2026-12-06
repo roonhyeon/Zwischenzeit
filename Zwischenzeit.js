@@ -815,35 +815,28 @@ function midnightOf(z) {
   );
 }
 
+const staticClock = (z) => z.h === 0 || (z.h === 23 && z.mi >= 55);
+
 function addClock(stack, z, size, color) {
   const font = Font.semiboldRoundedSystemFont(size);
 
-  const timer = (parent) => {
-    const d = parent.addDate(midnightOf(z));
-    d.applyTimerStyle();
-    d.font = font;
-    d.textColor = color;
-    d.lineLimit = 1;
-    d.minimumScaleFactor = 0.5;
-    d.leftAlignText();
-    return d;
-  };
-
-  if (z.h === 0) {
-    const row = stack.addStack();
-    row.layoutHorizontally();
-    row.centerAlignContent();
-    row.spacing = 0;
-
-    const pre = row.addText(z.mi < 10 ? "00:0" : "00:");
-    pre.font = font;
-    pre.textColor = color;
-
-    timer(row);
-    return row;
+  if (staticClock(z)) {
+    const t = stack.addText(fmtM(z.h * 60 + z.mi)); // "00:34"
+    t.font = font;
+    t.textColor = color;
+    t.lineLimit = 1;
+    t.minimumScaleFactor = 0.5;
+    return t;
   }
 
-  return timer(stack);
+  const d = stack.addDate(midnightOf(z));
+  d.applyTimerStyle();
+  d.font = font;
+  d.textColor = color;
+  d.lineLimit = 1;
+  d.minimumScaleFactor = 0.5;
+  d.leftAlignText();
+  return d;
 }
 
 function txt(
@@ -876,22 +869,17 @@ if (CONFIG.appUrl) {
   w.url = CONFIG.appUrl;
 }
 
-// Ask iOS to refresh when the clock format changes:
 // at the next full hour, and at minute 10 after midnight. Otherwise in 15 minutes.
 function secsToFormatChange(z) {
-  const toHour = (60 - z.mi) * 60 - z.s;
-
-  if (z.h === 0 && z.mi < 10) {
-    return Math.min(toHour, (10 - z.mi) * 60 - z.s);
-  }
-
-  return toHour;
+  if (z.h === 23 && z.mi < 55) return (55 - z.mi) * 60 - z.s;
+  return (60 - z.mi) * 60 - z.s;
 }
 
 const refreshIn = Math.min(
   15 * 60,
   secsToFormatChange(zy) + 5,
-  secsToFormatChange(zm) + 5
+  secsToFormatChange(zm) + 5,
+  (staticClock(zy) || staticClock(zm)) ? 60 : Infinity
 );
 
 w.refreshAfterDate = new Date(
