@@ -36,11 +36,10 @@ const CONFIG = {
     }
   },
 
-  leave: "2027-01-11",
   meet: "2027-12-20",
 
   // Paste your GitHub Pages address here.
-  appUrl: "",
+  appUrl: "https://roonhyeon.github.io/Zwischenzeit/",
 
   weatherCacheMinutes: 15
 };
@@ -498,27 +497,23 @@ const meSt = status(meKey, meMin);
 // COUNTDOWN
 // ======================================================
 
-const today = todayDn("Australia/Sydney");
-
-const leftLeave = dn(CONFIG.leave) - today;
-
 const leftMeet =
   dn(CONFIG.meet) -
   todayDn("Europe/Berlin");
 
 const countdown =
-  leftLeave > 0
-    ? `Leaves in ${leftLeave}d`
-    : leftLeave === 0
-      ? "Gute Reise today"
-      : `Reunion in ${leftMeet}d`;
+  leftMeet > 0
+    ? `Reunion in ${leftMeet}d`
+    : leftMeet === 0
+      ? "Reunion day!"
+      : "Together again";
 
 const countdownLong =
-  leftLeave > 0
-    ? `Mika leaves Sydney in ${leftLeave} days`
-    : leftLeave === 0
-      ? "Mika flies today. Gute Reise"
-      : `Reunion in ${leftMeet} days`;
+  leftMeet > 0
+    ? `Reunion in ${leftMeet} days`
+    : leftMeet === 0
+      ? "Reunion day. Endlich!"
+      : "Together again";
 
 // ======================================================
 // BOTH AWAKE WINDOW
