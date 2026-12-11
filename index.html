@@ -1722,23 +1722,10 @@
           let vd = a + Math.max(0, Math.ceil((td - a) / 14)) * 14,
             vid = localInstant(SYD, vd, vt);
           if (vid <= now) vid = localInstant(SYD, vd + 14, vt);
-          const leave = localInstant(SYD, dn(S.leave), 0),
-            meet = localInstant("Europe/Berlin", dn(S.meet), 0);
+          const meet = localInstant("Europe/Berlin", dn(S.meet), 0);
           const both = (ms) => `${when(SYD, ms)} Sydney<br>${when("Europe/Berlin", ms)} Karlsruhe`;
           const items = [];
-          if (leave > now)
-            items.push([
-              "Mika leaves Sydney",
-              `${Math.ceil((leave - now) / 864e5)} days`,
-              new Intl.DateTimeFormat("en-AU", {
-                timeZone: SYD,
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              }).format(new Date(leave)),
-              1,
-            ]);
+          
           items.push(["Next phone call", dur(call - now), both(call)]);
           items.push(["Next video call", dur(vid - now), both(vid)]);
           items.push([
@@ -1750,7 +1737,7 @@
               month: "long",
               year: "numeric",
             }).format(new Date(meet)),
-            leave > now ? 0 : 1,
+            1,
           ]);
           document.getElementById("counts").innerHTML = items
             .map(
